@@ -71,17 +71,17 @@ TailorCV stores every resume as a **structured, versioned JSON document** rather
 
 ---
 
-## Future AI / Claude MCP Integration Guide
+## Claude MCP Integration Guide
 
-A future MCP server (not implemented in Stage 3) should interact strictly through `ResumeDocumentService` and `CareerVaultService`:
+TailorCV's MCP server (`backend/mcp_server`) interacts strictly through the authenticated FastAPI API backed by `ResumeDocumentService`, `CareerVaultService`, and `ApplicationProjectService`:
 
-1. **Inspecting the schema**: Call `GET /api/resumes/schema` (or `ResumeDocument.model_json_schema()`) to retrieve the authoritative JSON Schema.
-2. **Reading a document**: Call `ResumeDocumentService.get_resume(resume_id)` to receive a validated, migrated `ResumeDocument` with all `section.id` and `element.id` handles.
+1. **Inspecting the schema**: Call `get_resume_schema` (or `GET /api/resumes/schema`) to retrieve the authoritative Pydantic JSON Schema (`v1.4.0`).
+2. **Reading a document**: Call `get_resume` (or `tailorcv://resumes/{resume_id}`) to receive a validated, migrated `ResumeDocument` with all `section.id` and `element.id` handles.
 3. **Modifying elements deterministically**:
-   - Target blocks by `(resume_id, section_id, element_id)` via `update_content_block` or `update_element_styling`.
-   - Never mutate raw HTML or replace the entire JSON blindly without preserving existing stable IDs and `source_ref` provenance.
-   - Use `reorder_sections` with the full array of `section_ids` to adjust layout order.
-4. **Duplicating before tailoring**: Call `duplicate_resume(resume_id, ...)` to branch a tailored application copy while keeping the source resume untouched.
+   - Target blocks by `(resume_id, section_id, element_id)` via granular `document_editor` / `layouts` tools while passing `expected_document_version` for optimistic concurrency.
+   - Never mutate raw HTML or strip existing stable IDs and `source_ref` provenance.
+   - Use `reorder_resume_sections` with the full array of section IDs to adjust layout order.
+4. **Duplicating before tailoring**: Call `duplicate_resume` (or `duplicate_resume_block`) to branch a tailored application copy while keeping the source resume untouched.
 
 ---
 

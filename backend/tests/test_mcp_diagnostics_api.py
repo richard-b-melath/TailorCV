@@ -118,6 +118,18 @@ def test_mcp_status_diagnostics_and_secret_scrubbing(
                 sanitize_text(f"X-TailorCV-Token: {auth_state.token}")
                 == "X-TailorCV-Token: [REDACTED]"
             )
+            assert (
+                sanitize_text(r"C:\Users\jane.doe\AppData\Roaming\TailorCV\runtime.json")
+                == r"C:\Users\<USER>\AppData\Roaming\TailorCV\runtime.json"
+                or "%USERPROFILE%" in sanitize_text(str(Path.home() / "runtime.json"))
+            )
+            assert sanitize_text("/home/jane.doe/.config/Claude/cfg.json") == "/home/<USER>/.config/Claude/cfg.json"
+            assert sanitize_text("contact jane.doe@example.com") == "contact [REDACTED_EMAIL]"
+            home_user = Path.home().name
+            if home_user and len(home_user) >= 3:
+                assert f"\\{home_user}\\" not in st_res.text
+                assert f"\\{home_user}\\" not in diag_res.text
+                assert f"\\{home_user}\\" not in logs_res.text
     finally:
         reset_db_state()
         get_settings.cache_clear()

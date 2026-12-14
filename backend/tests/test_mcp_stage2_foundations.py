@@ -15,7 +15,11 @@ import urllib.request
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from app.core.config import get_settings
+import pytest
+from pydantic import ValidationError
+
+from app.core.config import Settings, get_settings
+from app.core.security import build_session_auth_state
 from app.core.events import ChangeEventBroker, get_event_broker
 from app.core.runtime_discovery import (
     is_process_alive,
@@ -259,6 +263,54 @@ def test_ipc_authentication_enforcement_production_lock_and_token_secrecy(
         reset_db_state()
         app2 = create_app()
         assert app2.state.auth_state.token != token
+
+        # Production CORS restricts headers & rejects non-Tauri origins while permitting Tauri desktop
+        with TestClient(app) as client:
+            tauri_preflight = client.options(
+                "/api/resumes",
+                headers={
+                    "Origin": "http://tauri.localhost",
+                    "Access-Control-Request-Method": "GET",
+                    "Access-Control-Request-Headers": "X-TailorCV-Token, Content-Type",
+                },
+            )
+            assert tauri_preflight.status_code == 200
+            assert tauri_preflight.headers.get("access-control-allow-origin") == "http://tauri.localhost"
+            allowed_headers = (
+                tauri_preflight.headers.get("access-control-allow-headers") or ""
+            ).lower()
+            assert "*" not in allowed_headers
+            assert "x-tailorcv-token" in allowed_headers
+
+            evil_preflight = client.options(
+                "/api/resumes",
+                headers={
+                    "Origin": "https://evil.example",
+                    "Access-Control-Request-Method": "GET",
+                    "Access-Control-Request-Headers": "X-TailorCV-Token",
+                },
+            )
+            assert "access-control-allow-origin" not in evil_preflight.headers
+
+            localhost_preflight = client.options(
+                "/api/resumes",
+                headers={
+                    "Origin": "http://localhost:3000",
+                    "Access-Control-Request-Method": "GET",
+                    "Access-Control-Request-Headers": "X-TailorCV-Token",
+                },
+            )
+            assert "access-control-allow-origin" not in localhost_preflight.headers
+
+        # Non-loopback host rejected and weak manual IPC token replaced by CSPRNG token
+        with pytest.raises(ValidationError):
+            Settings(host="0.0.0.0")
+        weak_settings = Settings(env="prod", require_auth=False, ipc_token="0" * 64)
+        assert weak_settings.effective_require_auth is True
+        weak_state = build_session_auth_state(weak_settings)
+        assert weak_state.require_auth is True
+        assert weak_state.token != "0" * 64
+        assert len(weak_state.token) == 64
     finally:
         reset_db_state()
         get_settings.cache_clear()

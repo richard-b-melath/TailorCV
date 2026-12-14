@@ -60,6 +60,10 @@ _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\b[0-9a-f]{32,}\b", re.IGNORECASE),
 )
 
+_WINDOWS_USER_PATH_RE = re.compile(r"([A-Za-z]:[/\\]Users[/\\])([^/\\\s\"']+)", re.IGNORECASE)
+_POSIX_USER_PATH_RE = re.compile(r"(/(?:Users|home)/)([^/\s\"']+)")
+_EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+
 DOMAIN_LABELS: dict[str, str] = {
     "system": "System",
     "career_vault": "Career Vault",
@@ -123,7 +127,74 @@ def sanitize_text(raw: str | None) -> str:
             cleaned = pattern.sub(r"\1[REDACTED]", cleaned)
         else:
             cleaned = pattern.sub("[REDACTED_TOKEN]", cleaned)
+
+    try:
+        home_str = str(Path.home().resolve())
+    except Exception:
+        home_str = ""
+    if home_str:
+        home_placeholder = "%USERPROFILE%" if os.name == "nt" else "~"
+        for variant in {home_str, home_str.replace("\\", "/")}:
+            cleaned = re.sub(
+                re.escape(variant),
+                lambda _m: home_placeholder,
+                cleaned,
+                flags=re.IGNORECASE if os.name == "nt" else 0,
+            )
+
+    cleaned = _WINDOWS_USER_PATH_RE.sub(r"\1<USER>", cleaned)
+    cleaned = _POSIX_USER_PATH_RE.sub(r"\1<USER>", cleaned)
+    cleaned = _EMAIL_RE.sub("[REDACTED_EMAIL]", cleaned)
     return cleaned
+
+
+def _sanitize_error_explanation(err: McpErrorExplanation | None) -> McpErrorExplanation | None:
+    if err is None:
+        return None
+    return err.model_copy(
+        update={
+            "what_failed": sanitize_text(err.what_failed),
+            "sanitized_message": sanitize_text(err.sanitized_message),
+            "likely_cause_hypothesis": sanitize_text(err.likely_cause_hypothesis),
+            "suggested_action": sanitize_text(err.suggested_action),
+        }
+    )
+
+
+def _sanitize_claude_detection(cd: ClaudeDesktopDetection) -> ClaudeDesktopDetection:
+    return cd.model_copy(
+        update={
+            "config_path": sanitize_text(cd.config_path) if cd.config_path else None,
+            "command": sanitize_text(cd.command) if cd.command else None,
+            "args": [sanitize_text(a) for a in cd.args],
+            "cwd": sanitize_text(cd.cwd) if cd.cwd else None,
+            "claude_log_path": sanitize_text(cd.claude_log_path) if cd.claude_log_path else None,
+            "last_claude_log_activity": (
+                sanitize_text(cd.last_claude_log_activity)
+                if cd.last_claude_log_activity
+                else None
+            ),
+            "issues": [
+                sanitized
+                for item in cd.issues
+                if (sanitized := _sanitize_error_explanation(item)) is not None
+            ],
+        }
+    )
+
+
+def _sanitize_details_dict(details: dict[str, Any] | None) -> dict[str, Any]:
+    if not details:
+        return {}
+    out: dict[str, Any] = {}
+    for k, v in details.items():
+        if isinstance(v, str):
+            out[k] = sanitize_text(v)
+        elif isinstance(v, list):
+            out[k] = [sanitize_text(x) if isinstance(x, str) else x for x in v]
+        else:
+            out[k] = v
+    return out
 
 
 def classify_tool_domain(tool_name: str) -> str:
@@ -719,14 +790,14 @@ class McpDiagnosticsService:
             registered_tool_count=len(tool_entries),
             tools_by_domain=grouped,
             capabilities=capabilities,
-            claude_desktop=claude_detection,
+            claude_desktop=_sanitize_claude_detection(claude_detection),
             backend_health="ok" if db_connected else "degraded",
             backend_url=base_url,
             active_port=active_port,
             runtime_pid=rt_pid,
             runtime_file_found=rt_found,
             runtime_file_valid=rt_valid,
-            runtime_file_path=str(paths.runtime_file),
+            runtime_file_path=sanitize_text(str(paths.runtime_file)),
             ipc_auth_enforced=ipc_enforced,
             ipc_token_configured=token_configured,
             database_connected=db_connected,
@@ -880,17 +951,18 @@ class McpDiagnosticsService:
             err: McpErrorExplanation | None = None,
         ) -> None:
             nonlocal first_error
-            if err is not None and first_error is None and status_val == "FAIL":
-                first_error = err
+            sanitized_err = _sanitize_error_explanation(err)
+            if sanitized_err is not None and first_error is None and status_val == "FAIL":
+                first_error = sanitized_err
             checks.append(
                 DiagnosticCheckResult(
                     id=cid,
                     name=name,
                     status=status_val,
                     duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
-                    summary=summary,
-                    details=details or {},
-                    error_explanation=err,
+                    summary=sanitize_text(summary),
+                    details=_sanitize_details_dict(details),
+                    error_explanation=sanitized_err,
                 )
             )
 
@@ -1280,15 +1352,18 @@ class McpDiagnosticsService:
         t0 = time.perf_counter()
 
         if resolve_err is not None or cmd is None:
-            if resolve_err is not None:
-                self._record_telemetry(success=False, error=resolve_err)
+            sanitized_resolve_err = _sanitize_error_explanation(resolve_err)
+            if sanitized_resolve_err is not None:
+                self._record_telemetry(success=False, error=sanitized_resolve_err)
             return McpHandshakeTestResult(
                 tested_at=datetime.now(timezone.utc),
                 success=False,
-                command_display=f"{claude_cfg.command or '<unconfigured>'} {' '.join(claude_cfg.args)}".strip(),
-                cwd=claude_cfg.cwd,
+                command_display=sanitize_text(
+                    f"{claude_cfg.command or '<unconfigured>'} {' '.join(claude_cfg.args)}".strip()
+                ),
+                cwd=sanitize_text(claude_cfg.cwd) if claude_cfg.cwd else None,
                 duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
-                error_explanation=resolve_err,
+                error_explanation=sanitized_resolve_err,
             )
 
         try:
@@ -1307,8 +1382,8 @@ class McpDiagnosticsService:
             return McpHandshakeTestResult(
                 tested_at=datetime.now(timezone.utc),
                 success=False,
-                command_display=f"{Path(cmd).name} {' '.join(args)}",
-                cwd=cwd,
+                command_display=sanitize_text(f"{Path(cmd).name} {' '.join(args)}"),
+                cwd=sanitize_text(cwd) if cwd else None,
                 duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
                 error_explanation=err,
             )
@@ -1403,8 +1478,8 @@ class McpDiagnosticsService:
             return McpHandshakeTestResult(
                 tested_at=datetime.now(timezone.utc),
                 success=(status_err is None),
-                command_display=f"{Path(cmd).name} {' '.join(args)}",
-                cwd=cwd,
+                command_display=sanitize_text(f"{Path(cmd).name} {' '.join(args)}"),
+                cwd=sanitize_text(cwd) if cwd else None,
                 duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
                 server_name=outcome["server_name"],
                 server_version=outcome["server_version"],
@@ -1414,7 +1489,7 @@ class McpDiagnosticsService:
                 read_only=read_only,
                 tools_by_domain=grouped,
                 tailorcv_status_response=outcome["status_payload"],
-                error_explanation=err_expl,
+                error_explanation=_sanitize_error_explanation(err_expl),
             )
         except Exception as exc:
             err = McpErrorExplanation(
@@ -1431,18 +1506,19 @@ class McpDiagnosticsService:
             return McpHandshakeTestResult(
                 tested_at=datetime.now(timezone.utc),
                 success=False,
-                command_display=f"{Path(cmd).name} {' '.join(args)}",
-                cwd=cwd,
+                command_display=sanitize_text(f"{Path(cmd).name} {' '.join(args)}"),
+                cwd=sanitize_text(cwd) if cwd else None,
                 duration_ms=round((time.perf_counter() - t0) * 1000.0, 2),
                 error_explanation=err,
             )
 
     def _read_log_excerpt(self, log_id: str, title: str, path: Path | None) -> McpLogExcerpt:
+        display_path = sanitize_text(str(path)) if path else None
         if path is None or not path.is_file():
             return McpLogExcerpt(
                 id=log_id,  # type: ignore[arg-type]
                 title=title,
-                path=str(path) if path else None,
+                path=display_path,
                 exists=False,
             )
         try:
@@ -1451,7 +1527,7 @@ class McpDiagnosticsService:
             return McpLogExcerpt(
                 id=log_id,  # type: ignore[arg-type]
                 title=title,
-                path=str(path),
+                path=display_path,
                 exists=False,
             )
 
@@ -1465,7 +1541,7 @@ class McpDiagnosticsService:
         return McpLogExcerpt(
             id=log_id,  # type: ignore[arg-type]
             title=title,
-            path=str(path),
+            path=display_path,
             exists=True,
             error_count=len(errors),
             warning_count=len(warnings),
@@ -1479,7 +1555,7 @@ class McpDiagnosticsService:
         backend_log = logs_dir / "backend.log"
         claude_log = next((p for p in _candidate_claude_mcp_logs() if p.is_file()), None)
         return McpLogsResponse(
-            logs_dir=str(logs_dir),
+            logs_dir=sanitize_text(str(logs_dir)),
             logs=[
                 self._read_log_excerpt("mcp", "TailorCV MCP Server Log (mcp.log)", mcp_log),
                 self._read_log_excerpt("backend", "TailorCV Backend Log (backend.log)", backend_log),

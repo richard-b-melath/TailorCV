@@ -41,7 +41,12 @@ class SessionAuthState:
 def build_session_auth_state(settings: Settings) -> SessionAuthState:
     """Build fresh per-session IPC auth credentials without ever logging secrets."""
     raw = (settings.ipc_token or "").strip()
-    token = raw if len(raw) >= 32 else secrets.token_hex(32)
+    is_strong_manual = (
+        len(raw) >= 32
+        and len(set(raw)) >= 6
+        and not any(ch.isspace() for ch in raw)
+    )
+    token = raw if is_strong_manual else secrets.token_hex(32)
     return SessionAuthState(
         token=token,
         require_auth=settings.effective_require_auth,

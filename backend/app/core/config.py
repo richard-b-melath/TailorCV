@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+import ipaddress
 from pathlib import Path
 import sys
 from typing import Annotated
@@ -58,10 +59,26 @@ class Settings(BaseSettings):
             return None
         return value
 
+    @field_validator("host", mode="before")
+    @classmethod
+    def _validate_loopback_host(cls, value: object) -> str:
+        raw = str(value or "127.0.0.1").strip() or "127.0.0.1"
+        if raw.lower() in {"localhost", "::1"}:
+            return raw
+        try:
+            ip = ipaddress.ip_address(raw)
+            if ip.is_loopback:
+                return raw
+        except ValueError:
+            pass
+        raise ValueError(
+            "TailorCV backend must bind to a loopback host (127.0.0.1, ::1, or localhost)."
+        )
+
     @property
     def effective_require_auth(self) -> bool:
-        """Production always enforces local IPC authentication regardless of env overrides."""
-        if self.env.strip().lower() == "production":
+        """Enforce local IPC authentication in production and any non-dev/test mode."""
+        if self.env.strip().lower() not in {"development", "dev", "test"}:
             return True
         return bool(self.require_auth)
 

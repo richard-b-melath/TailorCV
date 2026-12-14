@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend & MCP Tests (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          python -m playwright install chromium
+
+      - name: Run pytest suite
+        run: python -m pytest backend/tests backend/mcp_server/tests -v
+
+  frontend-build:
+    name: Frontend Typecheck & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: pnpm/action-setup@7088e561eb65bb68695d245aa206f005ef30921d # v4.1.0
+        with:
+          version: 10
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Validate root pnpm lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Install frontend dependencies
+        run: pnpm --dir frontend install --frozen-lockfile
+
+      - name: Typecheck frontend
+        run: pnpm --dir frontend typecheck
+
+      - name: Build frontend bundle
+        run: pnpm --dir frontend build
+
+  rust-checks:
+    name: Rust & Tauri Supervisor Checks
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+
+      - uses: pnpm/action-setup@7088e561eb65bb68695d245aa206f005ef30921d # v4.1.0
+        with:
+          version: 10
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Build frontend dist for Tauri context check
+        run: |
+          pnpm --dir frontend install --frozen-lockfile
+          pnpm --dir frontend build
+
+      - name: Run cargo check (no prebuilt sidecar required)
+        run: cargo check --manifest-path src-tauri/Cargo.toml
+
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+  privacy-and-secret-scan:
+    name: Privacy & Secret Hygiene Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+
+      - name: Check tracked, modified, and untracked files for private artifacts or secrets
+        run: |
+          python - << 'EOF'
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          tracked = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          untracked = subprocess.check_output(
+              ["git", "ls-files", "--others", "--exclude-standard"], text=True
+          ).splitlines()
+          files_to_scan = sorted(set(tracked + untracked))
+          forbidden_ext = (".db", ".sqlite", ".sqlite3", ".pem", ".key", ".p12", ".pfx", ".exe", ".log")
+          secret_res = [
+              re.compile(r"sk-[A-Za-z0-9]{20,}"),
+              re.compile(r"ghp_[A-Za-z0-9]{20,}"),
+              re.compile(r"AIza[A-Za-z0-9_-]{20,}"),
+              re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+          ]
+          win_user_re = re.compile(r"C:\\\\?Users\\\\?(?!<USER>|<username>|jane\.doe|example)", re.IGNORECASE)
+
+          failures = []
+          for rel in files_to_scan:
+              p = Path(rel)
+              if rel.endswith(forbidden_ext) or (p.name == ".env" or (p.name.startswith(".env.") and p.name != ".env.example")):
+                  failures.append(f"Forbidden tracked/unstaged file: {rel}")
+                  continue
+              if p.suffix in {".png", ".jpg", ".jpeg", ".ico", ".lock"} or not p.is_file():
+                  continue
+              content = p.read_text(encoding="utf-8", errors="ignore")
+              for pat in secret_res:
+                  if pat.search(content):
+                      failures.append(f"Matched restricted pattern {pat.pattern!r} in {rel}")
+              if not rel.startswith(("backend/tests/", "backend/mcp_server/tests/", "docs/")):
+                  if win_user_re.search(content):
+                      failures.append(f"Matched Windows user path in {rel}")
+
+          if failures:
+              for f in failures:
+                  print(f"ERROR: {f}", file=sys.stderr)
+              sys.exit(1)
+          print(f"Hygiene scan passed across {len(files_to_scan)} files.")
+          EOF

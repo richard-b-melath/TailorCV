@@ -219,59 +219,161 @@ export function A4Preview({
     );
   }, [preview]);
 
-  useEffect(() => {
-    if (!interactive) return;
+  const callbacksRef = useRef({
+    onSelectSection,
+    onSelectElement,
+    onInlineEditElement,
+    onInlineEditSectionTitle,
+  });
+  callbacksRef.current = {
+    onSelectSection,
+    onSelectElement,
+    onInlineEditElement,
+    onInlineEditSectionTitle,
+  };
 
-    const handleMessage = (event: MessageEvent) => {
-      const payload = event.data as
-        | {
-            source?: string;
-            type?: string;
-            sectionId?: string;
-            elementId?: string;
-            field?: string;
-            bulletIndex?: number;
-            value?: string;
-          }
-        | undefined;
-      if (!payload || payload.source !== "tailorcv-preview") return;
+  const attachIframeInteractions = (iframeDoc: Document | null | undefined) => {
+    if (!iframeDoc || !interactive) return;
+    const docEl = iframeDoc.documentElement;
+    if (docEl?.dataset.tcvListenersAttached === "true") return;
+    if (docEl) {
+      docEl.dataset.tcvListenersAttached = "true";
+    }
 
-      if (payload.type === "select-element" && payload.sectionId && payload.elementId) {
-        onSelectElement?.(payload.sectionId, payload.elementId);
-      } else if (payload.type === "select-section" && payload.sectionId) {
-        onSelectSection?.(payload.sectionId);
-      } else if (
-        payload.type === "commit-text" &&
-        payload.sectionId &&
-        payload.elementId &&
-        payload.field !== undefined &&
-        payload.value !== undefined
-      ) {
-        onInlineEditElement?.(
-          payload.sectionId,
-          payload.elementId,
-          payload.field,
-          payload.value,
-          payload.bulletIndex
+    const startInlineEdit = (
+      target: HTMLElement,
+      onCommit: (nextVal: string) => void
+    ) => {
+      if (target.getAttribute("contenteditable") === "true") return;
+      const original = target.textContent || "";
+      target.setAttribute("contenteditable", "true");
+      target.focus();
+
+      const cleanup = () => {
+        target.removeAttribute("contenteditable");
+        target.removeEventListener("blur", onBlur);
+        target.removeEventListener("keydown", onKeyDown);
+      };
+      const commit = () => {
+        const nextVal = (target.textContent || "").trim();
+        cleanup();
+        if (nextVal !== original.trim()) {
+          onCommit(nextVal);
+        }
+      };
+      const onBlur = () => commit();
+      const onKeyDown = (ev: KeyboardEvent) => {
+        if (ev.key === "Escape") {
+          target.textContent = original;
+          cleanup();
+        } else if (ev.key === "Enter" && !ev.shiftKey) {
+          ev.preventDefault();
+          target.blur();
+        }
+      };
+      target.addEventListener("blur", onBlur);
+      target.addEventListener("keydown", onKeyDown);
+    };
+
+    const triggerEditForTarget = (
+      editTarget: Element,
+      sectionId: string | null,
+      elementId: string | null
+    ) => {
+      if (!(editTarget instanceof iframeDoc.defaultView!.HTMLElement)) {
+        // Fallback for cross-realm HTMLElement checks
+        if (!("textContent" in editTarget)) return;
+      }
+      const htmlTarget = editTarget as HTMLElement;
+      if (htmlTarget.hasAttribute("data-tcv-edit-section")) {
+        const secId = htmlTarget.getAttribute("data-tcv-edit-section") || sectionId;
+        if (!secId) return;
+        startInlineEdit(htmlTarget, (nextVal) =>
+          callbacksRef.current.onInlineEditSectionTitle?.(secId, nextVal)
         );
-      } else if (
-        payload.type === "commit-section-title" &&
-        payload.sectionId &&
-        payload.value !== undefined
-      ) {
-        onInlineEditSectionTitle?.(payload.sectionId, payload.value);
+        return;
+      }
+      if (!sectionId || !elementId) return;
+      if (htmlTarget.hasAttribute("data-tcv-bullet-index")) {
+        const bulletIdx = Number(htmlTarget.getAttribute("data-tcv-bullet-index"));
+        startInlineEdit(htmlTarget, (nextVal) =>
+          callbacksRef.current.onInlineEditElement?.(
+            sectionId,
+            elementId,
+            "bullet",
+            nextVal,
+            bulletIdx
+          )
+        );
+      } else if (htmlTarget.hasAttribute("data-tcv-edit-field")) {
+        const field = htmlTarget.getAttribute("data-tcv-edit-field") || "";
+        startInlineEdit(htmlTarget, (nextVal) =>
+          callbacksRef.current.onInlineEditElement?.(
+            sectionId,
+            elementId,
+            field,
+            nextVal
+          )
+        );
       }
     };
 
-    window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
-  }, [
-    interactive,
-    onSelectElement,
-    onSelectSection,
-    onInlineEditElement,
-    onInlineEditSectionTitle,
-  ]);
+    iframeDoc.addEventListener("click", (ev) => {
+      const t = ev.target as HTMLElement | null;
+      if (!t || typeof t.closest !== "function") return;
+      if (t.getAttribute("contenteditable") === "true") return;
+
+      const elemWrap = t.closest("[data-tcv-element-id]");
+      const secWrap = t.closest("[data-tcv-section-id]");
+      const editTarget = t.closest(
+        "[data-tcv-edit-field], [data-tcv-bullet-index], [data-tcv-edit-section]"
+      );
+
+      if (elemWrap) {
+        const alreadySelected = elemWrap.getAttribute("data-tcv-selected") === "true";
+        const elementId = elemWrap.getAttribute("data-tcv-element-id");
+        const sectionId = elemWrap.getAttribute("data-tcv-section-id");
+        if (sectionId && elementId) {
+          callbacksRef.current.onSelectElement?.(sectionId, elementId);
+        }
+        if (alreadySelected && editTarget) {
+          triggerEditForTarget(editTarget, sectionId, elementId);
+        }
+      } else if (secWrap) {
+        const secId = secWrap.getAttribute("data-tcv-section-id");
+        if (secId) {
+          callbacksRef.current.onSelectSection?.(secId);
+        }
+        if (editTarget && editTarget.hasAttribute("data-tcv-edit-section")) {
+          triggerEditForTarget(editTarget, secId, null);
+        }
+      }
+    });
+
+    iframeDoc.addEventListener("dblclick", (ev) => {
+      const t = ev.target as HTMLElement | null;
+      if (!t || typeof t.closest !== "function") return;
+      const editTarget = t.closest(
+        "[data-tcv-edit-field], [data-tcv-bullet-index], [data-tcv-edit-section]"
+      );
+      if (!editTarget) return;
+      if (editTarget.hasAttribute("data-tcv-edit-section")) {
+        triggerEditForTarget(
+          editTarget,
+          editTarget.getAttribute("data-tcv-edit-section"),
+          null
+        );
+        return;
+      }
+      const elemWrap = editTarget.closest("[data-tcv-element-id]");
+      if (!elemWrap) return;
+      triggerEditForTarget(
+        editTarget,
+        elemWrap.getAttribute("data-tcv-section-id"),
+        elemWrap.getAttribute("data-tcv-element-id")
+      );
+    });
+  };
 
   const syncIframeSelection = (iframeDoc: Document | null | undefined) => {
     if (!iframeDoc || !interactive) return;
@@ -341,128 +443,6 @@ export function A4Preview({
       `
       : "";
 
-    const interactiveScript = interactive
-      ? `
-  <script>
-    (function() {
-      function startInlineEdit(target, commitType, meta) {
-        if (!target || target.getAttribute("contenteditable") === "true") return;
-        var original = target.textContent || "";
-        target.setAttribute("contenteditable", "true");
-        target.focus();
-        function cleanup() {
-          target.removeAttribute("contenteditable");
-          target.removeEventListener("blur", onBlur);
-          target.removeEventListener("keydown", onKeyDown);
-        }
-        function commit() {
-          var nextVal = (target.textContent || "").trim();
-          cleanup();
-          if (nextVal !== original.trim()) {
-            window.parent.postMessage(Object.assign({
-              source: "tailorcv-preview",
-              type: commitType,
-              value: nextVal
-            }, meta), "*");
-          }
-        }
-        function onBlur() { commit(); }
-        function onKeyDown(ev) {
-          if (ev.key === "Escape") {
-            target.textContent = original;
-            cleanup();
-          } else if (ev.key === "Enter" && !ev.shiftKey) {
-            ev.preventDefault();
-            target.blur();
-          }
-        }
-        target.addEventListener("blur", onBlur);
-        target.addEventListener("keydown", onKeyDown);
-      }
-
-      document.addEventListener("click", function(ev) {
-        var t = ev.target;
-        if (!(t instanceof HTMLElement)) return;
-        if (t.getAttribute("contenteditable") === "true") return;
-
-        var elemWrap = t.closest("[data-tcv-element-id]");
-        var secWrap = t.closest("[data-tcv-section-id]");
-        var editTarget = t.closest("[data-tcv-edit-field], [data-tcv-bullet-index], [data-tcv-edit-section]");
-
-        if (elemWrap) {
-          var alreadySelected = elemWrap.getAttribute("data-tcv-selected") === "true";
-          var elementId = elemWrap.getAttribute("data-tcv-element-id");
-          var sectionId = elemWrap.getAttribute("data-tcv-section-id");
-          window.parent.postMessage({
-            source: "tailorcv-preview",
-            type: "select-element",
-            sectionId: sectionId,
-            elementId: elementId
-          }, "*");
-
-          if (alreadySelected && editTarget) {
-            if (editTarget.hasAttribute("data-tcv-bullet-index")) {
-              startInlineEdit(editTarget, "commit-text", {
-                sectionId: sectionId,
-                elementId: elementId,
-                field: "bullet",
-                bulletIndex: Number(editTarget.getAttribute("data-tcv-bullet-index"))
-              });
-            } else if (editTarget.hasAttribute("data-tcv-edit-field")) {
-              startInlineEdit(editTarget, "commit-text", {
-                sectionId: sectionId,
-                elementId: elementId,
-                field: editTarget.getAttribute("data-tcv-edit-field")
-              });
-            }
-          }
-        } else if (secWrap) {
-          var secId = secWrap.getAttribute("data-tcv-section-id");
-          window.parent.postMessage({
-            source: "tailorcv-preview",
-            type: "select-section",
-            sectionId: secId
-          }, "*");
-          if (editTarget && editTarget.hasAttribute("data-tcv-edit-section")) {
-            startInlineEdit(editTarget, "commit-section-title", { sectionId: secId });
-          }
-        }
-      });
-
-      document.addEventListener("dblclick", function(ev) {
-        var t = ev.target;
-        if (!(t instanceof HTMLElement)) return;
-        var editTarget = t.closest("[data-tcv-edit-field], [data-tcv-bullet-index], [data-tcv-edit-section]");
-        if (!editTarget) return;
-        if (editTarget.hasAttribute("data-tcv-edit-section")) {
-          startInlineEdit(editTarget, "commit-section-title", {
-            sectionId: editTarget.getAttribute("data-tcv-edit-section")
-          });
-          return;
-        }
-        var elemWrap = editTarget.closest("[data-tcv-element-id]");
-        if (!elemWrap) return;
-        var elementId = elemWrap.getAttribute("data-tcv-element-id");
-        var sectionId = elemWrap.getAttribute("data-tcv-section-id");
-        if (editTarget.hasAttribute("data-tcv-bullet-index")) {
-          startInlineEdit(editTarget, "commit-text", {
-            sectionId: sectionId,
-            elementId: elementId,
-            field: "bullet",
-            bulletIndex: Number(editTarget.getAttribute("data-tcv-bullet-index"))
-          });
-        } else {
-          startInlineEdit(editTarget, "commit-text", {
-            sectionId: sectionId,
-            elementId: elementId,
-            field: editTarget.getAttribute("data-tcv-edit-field")
-          });
-        }
-      });
-    })();
-  </script>`
-      : "";
-
     return `<!doctype html>
 <html lang="${preview.language}">
 <head>
@@ -496,7 +476,6 @@ export function A4Preview({
     </div>
     ${footerHtml}
   </div>
-  ${interactiveScript}
 </body>
 </html>`;
   };
@@ -651,6 +630,7 @@ export function A4Preview({
                       }
                     }}
                     onLoad={(ev) => {
+                      attachIframeInteractions(ev.currentTarget.contentDocument);
                       syncIframeSelection(ev.currentTarget.contentDocument);
                     }}
                     title={`Resume A4 Page ${pageNumber}`}

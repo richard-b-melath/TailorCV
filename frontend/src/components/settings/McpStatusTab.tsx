@@ -263,8 +263,15 @@ export function McpStatusTab() {
       );
     }
 
+    const scrubPrivateInfo = (raw: string): string =>
+      raw
+        .replace(/([A-Za-z]:[/\\]Users[/\\])([^/\\\s"']+)/gi, "$1<USER>")
+        .replace(/(\/(?:Users|home)\/)([^/\s"']+)/g, "$1<USER>")
+        .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[REDACTED_EMAIL]")
+        .replace(/\b[0-9a-f]{32,}\b/gi, "[REDACTED_TOKEN]");
+
     try {
-      await navigator.clipboard.writeText(lines.join("\n"));
+      await navigator.clipboard.writeText(scrubPrivateInfo(lines.join("\n")));
       setCopiedReport(true);
       setActionNotice("Sanitized diagnostic report copied to clipboard.");
       window.setTimeout(() => setCopiedReport(false), 2500);

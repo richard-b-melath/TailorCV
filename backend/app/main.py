@@ -91,13 +91,25 @@ def create_app() -> FastAPI:
     application.state.auth_state = build_session_auth_state(settings)
     application.state.bound_port = settings.port
 
+    is_prod = settings.env.strip().lower() not in {"development", "dev", "test"}
+    cors_regex = (
+        r"^tauri://localhost$|^https?://tauri\.localhost$"
+        if is_prod
+        else r"^https?://(localhost|127\.0\.0\.1|tauri\.localhost)(:\d+)?$|^tauri://localhost$"
+    )
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|tauri\.localhost)(:\d+)?$|^tauri://localhost$",
+        allow_origin_regex=cors_regex,
         allow_credentials=False,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Accept",
+            "Cache-Control",
+            "Content-Type",
+            "X-TailorCV-Client",
+            "X-TailorCV-Token",
+        ],
         expose_headers=[
             "Content-Disposition",
             "X-TailorCV-Export-Id",

@@ -21,13 +21,12 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; frame-src 'self' blob:; child-src 'self' blob:; connect-src 'self' http://127.0.0.1:* http://localhost:* ipc: http://ipc.localhost http://tauri.localhost https://tauri.localhost; object-src 'none'; base-uri 'self'; form-action 'self'"
     }
   },
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "externalBin": ["binaries/tailorcv-backend"],
     "windows": {
       "nsis": {
         "installMode": "currentUser",

@@ -1,0 +1,107 @@
+{
+  "resume_id": "9f1e2c30-7a4b-4e82-81a0-2b3c4d5e6f02",
+  "schema_version": "1.1.0",
+  "document_version": 1,
+  "template": "minimal-eu",
+  "language": "en-GB",
+  "metadata": {
+    "title": "CV — Staff Platform Engineer (EU)",
+    "target_role": "Staff Platform Engineer",
+    "target_company": "EuroCloud Systems",
+    "status": "draft",
+    "notes": "European A4 layout without portrait photo.",
+    "tags": ["eu", "platform", "english"],
+    "created_at": "2026-12-12T11:00:00Z",
+    "updated_at": "2026-12-12T11:00:00Z"
+  },
+  "page_config": {
+    "dimensions": {
+      "format": "A4",
+      "width_mm": 210.0,
+      "height_mm": 297.0,
+      "orientation": "portrait"
+    },
+    "margins": {
+      "top_mm": 16.0,
+      "right_mm": 18.0,
+      "bottom_mm": 16.0,
+      "left_mm": 18.0
+    },
+    "page_breaks": {
+      "allow_orphan_headings": false,
+      "avoid_split_blocks": true,
+      "max_pages": 2
+    }
+  },
+  "sections": [
+    {
+      "id": "c2b2d002-0000-4000-8000-000000000001",
+      "section_type": "summary",
+      "title": "Executive Summary",
+      "order": 0,
+      "visible": true,
+      "source_ref": {
+        "vault_section": "professional-summary",
+        "vault_entry_id": "ps-0001",
+        "synced_fields": ["summary"],
+        "last_synced_at": "2026-12-12T11:00:00Z"
+      },
+      "spacing": {
+        "top_mm": 0.0,
+        "right_mm": 0.0,
+        "bottom_mm": 5.0,
+        "left_mm": 0.0
+      },
+      "page_break": {
+        "break_before": false,
+        "break_after": false,
+        "keep_together": true
+      },
+      "blocks": [
+        {
+          "id": "f2b2d002-0000-4000-8000-000000000001",
+          "element_type": "paragraph",
+          "parent_section_id": "c2b2d002-0000-4000-8000-000000000001",
+          "order": 0,
+          "visible": true,
+          "content": {
+            "text": "Distributed systems engineer with 8 years of experience building high-availability European fintech and cloud platforms.",
+            "label": null,
+            "items": [],
+            "fields": {}
+          },
+          "source_ref": {
+            "vault_section": "professional-summary",
+            "vault_entry_id": "ps-0001",
+            "synced_fields": ["summary"],
+            "last_synced_at": "2026-12-12T11:00:00Z"
+          },
+          "asset_ref": null,
+          "style": {
+            "typography": {
+              "font_family": "Inter",
+              "font_size_pt": 10.5,
+              "font_weight": 400,
+              "font_style": "normal",
+              "line_height": 1.45,
+              "letter_spacing_em": 0.0,
+              "color": "#1e293b"
+            },
+            "alignment": "justify",
+            "margin": { "top_mm": 0.0, "right_mm": 0.0, "bottom_mm": 2.0, "left_mm": 0.0 },
+            "padding": { "top_mm": 0.0, "right_mm": 0.0, "bottom_mm": 0.0, "left_mm": 0.0 },
+            "width": { "mode": "full", "value": null, "min_width_mm": null, "max_width_mm": null },
+            "background_color": null,
+            "border_color": null
+          },
+          "page_break": {
+            "break_before": false,
+            "break_after": false,
+            "keep_with_next": false,
+            "avoid_split": true
+          }
+        }
+      ]
+    }
+  ]
+}

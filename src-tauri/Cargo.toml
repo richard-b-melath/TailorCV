@@ -1,0 +1,21 @@
+[package]
+name = "tailorcv"
+version = "0.1.0"
+description = "TailorCV — One career profile. Every opportunity."
+authors = ["TailorCV Contributors"]
+edition = "2021"
+
+[lib]
+name = "tailorcv_lib"
+# Desktop-only library target; omit cdylib to avoid MinGW PE export ordinal > 65535 limit on Windows GNU
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+getrandom = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

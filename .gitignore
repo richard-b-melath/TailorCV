@@ -1,0 +1,96 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Python & test/build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage/
+htmlcov/
+backend/build/
+backend/dist/
+*.spec
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+dist/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+
+# Rust / Tauri & platform-specific sidecars/installers
+src-tauri/target/
+src-tauri/gen/
+src-tauri/WixTools/
+src-tauri/binaries/*
+!src-tauri/binaries/.gitkeep
+*.pdb
+*.msi
+*.AppImage
+*.dmg
+*-setup.exe
+
+# Local SQLite databases, runtime discovery & logs
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+runtime.json
+*.log
+/logs/
+backend/logs/
+
+# User-data directories, exports & accidental personal documents
+/data/
+/userdata/
+/user_data/
+/storage/
+/uploads/
+/outputs/
+/generated/
+/exports/
+/vault/
+/resumes/
+/assets/
+backend/data/
+backend/userdata/
+backend/user_data/
+backend/storage/
+backend/uploads/
+backend/outputs/
+backend/generated/
+backend/exports/
+backend/vault/
+backend/resumes/
+backend/assets/
+/*.pdf
+/*.docx
+/*.doc
+
+# Certificates & private keys
+*.pem
+*.key
+*.p12
+*.pfx
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+!.vscode/extensions.json

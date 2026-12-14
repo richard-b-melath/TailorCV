@@ -1,0 +1,306 @@
+{
+  "resume_id": "8e8d9a14-6b2e-4f13-9f2b-1c2d3e4f5a01",
+  "schema_version": "1.1.0",
+  "document_version": 3,
+  "template": "classic-dach",
+  "language": "de-DE",
+  "metadata": {
+    "title": "Lebenslauf — Senior Backend Engineer (AlpenTech AG)",
+    "target_role": "Senior Backend Engineer",
+    "target_company": "AlpenTech AG",
+    "status": "ready",
+    "notes": "DIN-orientierte A4-Struktur mit Fokus auf verteilte Python-Systeme.",
+    "tags": ["dach", "backend", "python"],
+    "created_at": "2026-12-12T10:00:00Z",
+    "updated_at": "2026-12-12T10:30:00Z"
+  },
+  "page_config": {
+    "dimensions": {
+      "format": "A4",
+      "width_mm": 210.0,
+      "height_mm": 297.0,
+      "orientation": "portrait"
+    },
+    "margins": {
+      "top_mm": 18.0,
+      "right_mm": 18.0,
+      "bottom_mm": 18.0,
+      "left_mm": 20.0
+    },
+    "page_breaks": {
+      "allow_orphan_headings": false,
+      "avoid_split_blocks": true,
+      "max_pages": 2
+    }
+  },
+  "sections": [
+    {
+      "id": "b1a1c001-0000-4000-8000-000000000001",
+      "section_type": "header",
+      "title": "Kopfdaten",
+      "order": 0,
+      "visible": true,
+      "source_ref": {
+        "vault_section": "personal-info",
+        "vault_entry_id": "a1000000-0000-4000-8000-000000000001",
+        "synced_fields": ["first_name", "last_name", "professional_title", "email", "city"],
+        "last_synced_at": "2026-12-12T10:05:00Z"
+      },
+      "spacing": {
+        "top_mm": 0.0,
+        "right_mm": 0.0,
+        "bottom_mm": 6.0,
+        "left_mm": 0.0
+      },
+      "page_break": {
+        "break_before": false,
+        "break_after": false,
+        "keep_together": true
+      },
+      "blocks": [
+        {
+          "id": "e1a1c001-0000-4000-8000-000000000001",
+          "element_type": "heading",
+          "parent_section_id": "b1a1c001-0000-4000-8000-000000000001",
+          "order": 0,
+          "visible": true,
+          "content": {
+            "text": "Clara Weber",
+            "label": "Senior Backend Engineer",
+            "items": [],
+            "fields": {
+              "email": "clara.weber@example.de",
+              "phone": "+49 170 1234567",
+              "location": "München, Deutschland"
+            }
+          },
+          "source_ref": {
+            "vault_section": "personal-info",
+            "vault_entry_id": "a1000000-0000-4000-8000-000000000001",
+            "synced_fields": ["first_name", "last_name", "email", "city"],
+            "last_synced_at": "2026-12-12T10:05:00Z"
+          },
+          "asset_ref": null,
+          "style": {
+            "typography": {
+              "font_family": "Inter",
+              "font_size_pt": 18.0,
+              "font_weight": 700,
+              "font_style": "normal",
+              "line_height": 1.2,
+              "letter_spacing_em": -0.01,
+              "color": "#0f172a"
+            },
+            "alignment": "left",
+            "margin": { "top_mm": 0.0, "right_mm": 0.0, "bottom_mm": 2.0, "left_mm": 0.0 },
+            "padding": { "top_mm": 0.0, "right_mm": 0.0, "bottom_mm": 0.0, "left_mm": 0.0 },
+            "width": { "mode": "percent", "value": 72.0, "min_width_mm": null, "max_width_mm": null },
+            "background_color": null,
+            "border_color": null
+          },
+          "page_break": {
+            "break_before": false,
+            "break_after": false,
+            "keep_with_next": true,
+            "avoid_split": true
+          }
+        },
+        {
+          "id": "e1a1c001-0000-4000-8000-000000000002",
+          "element_type": "image",
+          "parent_section_id": "b1a1c001-0000-4000-8000-000000000001",
+          "order": 1,
+          "visible": true,
+          "content": {
+            "text": null,
+            "label": "Bewerbungsfoto",
+            "items": [],
+            "fields": {}
+          },
+          "source_ref": null,
+          "asset_ref": {
+            "asset_id": "asset-photo-001",
+            "asset_type": "photo",
+            "alt_text": "Bewerbungsfoto Clara Weber",
+            "caption": ""
+          },
+          "style": {
+            "typography": {
+              "font_family": "Inter",
+              "font_size_pt": 9.0,
+              "font_weight": 400,
+              "font_style": "normal",
+              "line_height": 1.2,
+              "letter_spacing_em": 0.0,
+              "color": "#475569"
+            },
+            "alignment": "right",
+            "margin": { "top_mm": 0.0, "right_mm": 0.0, "bottom_mm": 0.0, "left_mm": 4.0 },
+            "padding": { "top_mm": 0.0, "right_mm": 0.0, "bottom_mm": 0.0, "left_mm": 0.0 },
+            "width": { "mode": "mm", "value": 35.0, "min_width_mm": 30.0, "max_width_mm": 45.0 },
+            "background_color": null,
+            "border_color": "#cbd5e1"
+          },
+          "page_break": {
+            "break_before": false,
+            "break_after": false,
+            "keep_with_next": false,
+            "avoid_split": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "b1a1c001-0000-4000-8000-000000000002",
+      "section_type": "experience",
+      "title": "Berufserfahrung",
+      "order": 1,
+      "visible": true,
+      "source_ref": {
+        "vault_section": "employments",
+        "vault_entry_id": null,
+        "synced_fields": [],
+        "last_synced_at": "2026-12-12T10:10:00Z"
+      },
+      "spacing": {
+        "top_mm": 2.0,
+        "right_mm": 0.0,
+        "bottom_mm": 5.0,
+        "left_mm": 0.0
+      },
+      "page_break": {
+        "break_before": false,
+        "break_after": false,
+        "keep_together": false
+      },
+      "blocks": [
+        {
+          "id": "e1a1c001-0000-4000-8000-000000000003",
+          "element_type": "experience_item",
+          "parent_section_id": "b1a1c001-0000-4000-8000-000000000002",
+          "order": 0,
+          "visible": true,
+          "content": {
+            "text": "Entwicklung skalierbarer Zahlungs-APIs und Einhaltung von GoBD-/PCI-Anforderungen.",
+            "label": "Senior Software Engineer — NordCloud GmbH",
+            "items": [
+              "Reduzierung der p99-Latenz um 35 % durch asynchrones Caching.",
+              "Aufbau automatisierter Schema-Validierung für SEPA-Abrechnungen."
+            ],
+            "fields": {
+              "employer": "NordCloud GmbH",
+              "position": "Senior Software Engineer",
+              "location": "Hamburg",
+              "start_date": "2022-09",
+              "end_date": null,
+              "is_current": true,
+              "technologies": ["Python", "FastAPI", "PostgreSQL"]
+            }
+          },
+          "source_ref": {
+            "vault_section": "employments",
+            "vault_entry_id": "emp-0001",
+            "synced_fields": ["employer", "position", "start_date", "achievements"],
+            "last_synced_at": "2026-12-12T10:10:00Z"
+          },
+          "asset_ref": null,
+          "style": {
+            "typography": {
+              "font_family": "Inter",
+              "font_size_pt": 10.0,
+              "font_weight": 400,
+              "font_style": "normal",
+              "line_height": 1.4,
+              "letter_spacing_em": 0.0,
+              "color": "#1e293b"
+            },
+            "alignment": "left",
+            "margin": { "top_mm": 0.0, "right_mm": 0.0, "bottom_mm": 3.5, "left_mm": 0.0 },
+            "padding": { "top_mm": 0.0, "right_mm": 0.0, "bottom_mm": 0.0, "left_mm": 0.0 },
+            "width": { "mode": "full", "value": null, "min_width_mm": null, "max_width_mm": null },
+            "background_color": null,
+            "border_color": null
+          },
+          "page_break": {
+            "break_before": false,
+            "break_after": false,
+            "keep_with_next": false,
+            "avoid_split": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "b1a1c001-0000-4000-8000-000000000003",
+      "section_type": "languages",
+      "title": "Sprachkenntnisse",
+      "order": 2,
+      "visible": true,
+      "source_ref": {
+        "vault_section": "languages",
+        "vault_entry_id": null,
+        "synced_fields": [],
+        "last_synced_at": "2026-12-12T10:10:00Z"
+      },
+      "spacing": {
+        "top_mm": 0.0,
+        "right_mm": 0.0,
+        "bottom_mm": 4.0,
+        "left_mm": 0.0
+      },
+      "page_break": {
+        "break_before": false,
+        "break_after": false,
+        "keep_together": true
+      },
+      "blocks": [
+        {
+          "id": "e1a1c001-0000-4000-8000-000000000004",
+          "element_type": "language_item",
+          "parent_section_id": "b1a1c001-0000-4000-8000-000000000003",
+          "order": 0,
+          "visible": true,
+          "content": {
+            "text": "Muttersprache",
+            "label": "Deutsch",
+            "items": [],
+            "fields": {
+              "language": "Deutsch",
+              "proficiency_level": "Native"
+            }
+          },
+          "source_ref": {
+            "vault_section": "languages",
+            "vault_entry_id": "lang-0001",
+            "synced_fields": ["language", "proficiency_level"],
+            "last_synced_at": "2026-12-12T10:10:00Z"
+          },
+          "asset_ref": null,
+          "style": {
+            "typography": {
+              "font_family": "Inter",
+              "font_size_pt": 10.0,
+              "font_weight": 400,
+              "font_style": "normal",
+              "line_height": 1.35,
+              "letter_spacing_em": 0.0,
+              "color": "#1e293b"
+            },
+            "alignment": "left",
+            "margin": { "top_mm": 0.0, "right_mm": 0.0, "bottom_mm": 1.5, "left_mm": 0.0 },
+            "padding": { "top_mm": 0.0, "right_mm": 0.0, "bottom_mm": 0.0, "left_mm": 0.0 },
+            "width": { "mode": "full", "value": null, "min_width_mm": null, "max_width_mm": null },
+            "background_color": null,
+            "border_color": null
+          },
+          "page_break": {
+            "break_before": false,
+            "break_after": false,
+            "keep_with_next": false,
+            "avoid_split": true
+          }
+        }
+      ]
+    }
+  ]
+}
